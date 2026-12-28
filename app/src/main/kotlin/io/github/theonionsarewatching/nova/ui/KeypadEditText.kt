@@ -1,6 +1,7 @@
 package io.github.theonionsarewatching.nova.ui
 
 import android.content.Context
+import android.os.Build
 import android.text.Selection
 import android.util.AttributeSet
 import android.view.KeyEvent
@@ -81,10 +82,18 @@ class KeypadEditText @JvmOverloads constructor(
     }
 
     override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
-        if (preImeKeyHandler?.invoke(event) == true) return true
+        if (!imeGetsFirstLook(keyCode) && preImeKeyHandler?.invoke(event) == true) return true
         requestImeForKeypadTyping(event)
         return super.onKeyPreIme(keyCode, event)
     }
+
+    /** OK and Down also drive keyboard menus (e.g. the T9 * menu), which have no
+     *  composing text to detect. Let the keyboard see them first; whatever it
+     *  declines still reaches the Activity and key listener. Kyocera keeps the
+     *  pre-IME path because Mediumkey turns Down into a newline. */
+    private fun imeGetsFirstLook(keyCode: Int): Boolean =
+        (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) &&
+            !Build.MANUFACTURER.equals("kyocera", ignoreCase = true)
 
     /** Some T9 keyboards open their own window on the first keypress without
      *  the system having asked for it. Android 11+ then treats the keyboard as

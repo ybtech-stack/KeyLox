@@ -36,8 +36,9 @@
 13. **The message editor is the last compose focus stop.** New messages and
     replies share `KeypadEditText.handleComposeKey`: Down moves the caret within
     the text, stays at the last line, and never inserts a newline or focuses an
-    action. Keep the pre-IME path: Kyocera Mediumkey otherwise converts physical
-    Down into a newline. An open T9 word panel owns the entire Down press.
+    action. Keep the pre-IME path on Kyocera: Mediumkey otherwise converts physical
+    Down into a newline. Elsewhere the IME sees OK and Down first, so keyboard
+    menus work. An open T9 word panel owns the entire Down press.
     Composing spans alone do not mean that panel is open.
 14. **OK accepts T9 before it sends.** A composing word owns the entire OK press,
     including repeats and release after its composing spans disappear. Only a
