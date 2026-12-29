@@ -1,10 +1,12 @@
 package io.github.theonionsarewatching.nova.ui
 
 import android.content.Context
+import android.os.Build
 import android.text.Selection
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.view.ViewCompat
@@ -80,8 +82,30 @@ class KeypadEditText @JvmOverloads constructor(
     }
 
     override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
-        if (preImeKeyHandler?.invoke(event) == true) return true
+        if (!imeGetsFirstLook(keyCode) && preImeKeyHandler?.invoke(event) == true) return true
+        requestImeForKeypadTyping(event)
         return super.onKeyPreIme(keyCode, event)
+    }
+
+    /** OK and Down also drive keyboard menus (e.g. the T9 * menu), which have no
+     *  composing text to detect. Let the keyboard see them first; whatever it
+     *  declines still reaches the Activity and key listener. Kyocera keeps the
+     *  pre-IME path because Mediumkey turns Down into a newline. */
+    private fun imeGetsFirstLook(keyCode: Int): Boolean =
+        (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) &&
+            !Build.MANUFACTURER.equals("kyocera", ignoreCase = true)
+
+    /** Some T9 keyboards open their own window on the first keypress without
+     *  the system having asked for it. Android 11+ then treats the keyboard as
+     *  hidden and can leave its word rows and symbol panel below the screen.
+     *  Ask for it properly as typing starts. No-op if it is already shown. */
+    private fun requestImeForKeypadTyping(event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
+        val typingKey = event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 ||
+            event.keyCode == KeyEvent.KEYCODE_STAR || event.keyCode == KeyEvent.KEYCODE_POUND
+        if (!typingKey) return
+        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .showSoftInput(this, 0)
     }
 }
 
