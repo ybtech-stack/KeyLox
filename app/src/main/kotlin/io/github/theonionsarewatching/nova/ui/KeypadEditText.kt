@@ -56,6 +56,11 @@ class KeypadEditText @JvmOverloads constructor(
         return false
     }
 
+    private companion object {
+        /** Standard and CTS (smart-t9-cts.apk) builds. */
+        val SMART_T9_PACKAGES = setOf("com.flipphoneguy.t9", "com.android.cts.smartt9")
+    }
+
     /** Decide once per physical press whether the keyboard owns OK. */
     private fun trackCenterPress(event: KeyEvent) {
         val newPress = event.downTime != centerPressTime ||
@@ -110,7 +115,7 @@ class KeypadEditText @JvmOverloads constructor(
      *  the pre-IME path (Kyocera Mediumkey turns Down into a newline). */
     private fun isSmartT9Active(): Boolean =
         Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-            ?.startsWith("com.flipphoneguy.t9/") == true
+            ?.substringBefore('/') in SMART_T9_PACKAGES
 
     /** Smart T9 opens its own window on a keypress without the system having
      *  asked for it, which on Android 11+ can leave it below the screen. Ask
